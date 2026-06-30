@@ -1,57 +1,316 @@
-# React + TypeScript + Vite
+# 🤖 MECH BRAWL - 像素机甲对战
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+一款复古像素风格的双人本地对战小游戏。两名玩家各操控一台机甲，通过移动、跳跃、攻击和防御等操作进行战斗，先将对方血量打至零者获胜。
 
-Currently, two official plugins are available:
+> 🎮 赛博朋克复古风 · 双人对战 · 纯代码像素渲染 · 零外部图片资源
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+---
 
-## Expanding the ESLint configuration
+## 目录
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- [游戏特性](#游戏特性)
+- [快速开始](#快速开始)
+- [操作指南](#操作指南)
+- [战斗机制](#战斗机制)
+- [技术架构](#技术架构)
+- [项目结构](#项目结构)
+- [开发指南](#开发指南)
+- [常见问题](#常见问题)
 
-```js
-export default tseslint.config({
-  extends: [
-    // Remove ...tseslint.configs.recommended and replace with this
-    ...tseslint.configs.recommendedTypeChecked,
-    // Alternatively, use this for stricter rules
-    ...tseslint.configs.strictTypeChecked,
-    // Optionally, add this for stylistic rules
-    ...tseslint.configs.stylisticTypeChecked,
-  ],
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
+---
+
+## 游戏特性
+
+- ⚔️ **双人本地对战**：同键盘双人操作，朋友聚会必备
+- 🎨 **纯代码像素艺术**：所有精灵、场景通过 Canvas 逐像素绘制，无需外部图片
+- 🏙️ **赛博朋克场景**：星空夜景 + 像素城市剪影 + 透视网格地面
+- 🕹️ **完整战斗系统**：移动、跳跃、攻击、防御、能量、无敌帧
+- ✨ **丰富动画特效**：行走动画、攻击光效、护盾、受击爆炸、火花粒子
+- 📊 **实时状态显示**：血条、能量条、低血量警告闪烁
+- 🎯 **流畅 60 FPS**：基于 requestAnimationFrame 的游戏循环
+
+---
+
+## 快速开始
+
+### 环境要求
+
+| 工具 | 版本要求 |
+|------|---------|
+| Node.js | >= 18.0.0 |
+| npm | >= 9.0.0 |
+
+> 建议使用 Node.js 20+ 以获得最佳兼容性。
+
+### 安装依赖
+
+```bash
+npm install
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+### 启动开发服务器
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default tseslint.config({
-  extends: [
-    // other configs...
-    // Enable lint rules for React
-    reactX.configs['recommended-typescript'],
-    // Enable lint rules for React DOM
-    reactDom.configs.recommended,
-  ],
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
+```bash
+npm run dev
 ```
+
+启动后在浏览器中访问 `http://localhost:5173` 即可开始游戏。
+
+### 构建生产版本
+
+```bash
+npm run build
+```
+
+构建产物将输出到 `dist/` 目录。
+
+### 预览生产版本
+
+```bash
+npm run preview
+```
+
+---
+
+## 操作指南
+
+游戏支持同键盘双人对战，操作方式如下：
+
+### 玩家 1（蓝色机甲）
+
+| 按键 | 功能 |
+|------|------|
+| `W` | 跳跃 |
+| `A` | 向左移动 |
+| `S` | 下蹲 / 向下（保留扩展） |
+| `D` | 向右移动 |
+| `F` | 攻击 |
+| `G` | 防御（按住） |
+
+### 玩家 2（橙色机甲）
+
+| 按键 | 功能 |
+|------|------|
+| `↑` | 跳跃 |
+| `←` | 向左移动 |
+| `↓` | 下蹲 / 向下（保留扩展） |
+| `→` | 向右移动 |
+| `K` | 攻击 |
+| `L` | 防御（按住） |
+
+### 全局按键
+
+| 按键 | 功能 |
+|------|------|
+| `Enter` | 开始游戏 / 重新开始 |
+
+---
+
+## 战斗机制
+
+### 基础属性
+
+| 属性 | 数值 | 说明 |
+|------|------|------|
+| 最大血量 | 100 | 双方初始血量 |
+| 最大能量 | 100 | 防御消耗能量 |
+| 移动速度 | 3.5 | 水平移动速度 |
+| 跳跃力 | -11 | 跳跃初速度 |
+| 重力 | 0.55 | 重力加速度 |
+
+### 攻击
+
+- 每次攻击造成 **15 点**伤害
+- 攻击有冷却时间（约 0.47 秒），防止疯狂连点
+- 攻击有有效范围（约 65 像素），需靠近对手
+
+### 防御
+
+- 按住防御键进入防御状态
+- 防御状态下 **减免 80% 伤害**
+- 防御每秒消耗约 **4.2 点**能量
+- 能量耗尽后无法防御，自动恢复
+- 非防御状态下能量自动回复
+
+### 无敌帧
+
+- 受击后有短暂无敌时间（约 0.3 秒）
+- 无敌期间机甲闪烁，防止连续被击打硬直
+
+### 胜负判定
+
+- 任一方血量归零即判负
+- 显示获胜玩家，可按 Enter 重新开始
+
+---
+
+## 技术架构
+
+### 技术栈
+
+- **前端框架**：React 18 + TypeScript
+- **构建工具**：Vite 6
+- **样式方案**：TailwindCSS 3
+- **状态管理**：Zustand
+- **游戏渲染**：HTML5 Canvas 2D
+- **像素风格**：纯代码像素绘制（imageSmoothingEnabled = false）
+
+### 核心模块
+
+```
+┌─────────────────────────────────────────────────┐
+│                  React UI Layer                  │
+│  ┌───────────┐  ┌───────┐  ┌─────────────────┐ │
+│  │ StartScreen│  │  HUD  │  │ GameOverScreen  │ │
+│  └───────────┘  └───────┘  └─────────────────┘ │
+└───────────────────┬─────────────────────────────┘
+                    │
+┌───────────────────▼─────────────────────────────┐
+│                   Game Engine                    │
+│  ┌──────────────┐  ┌──────────────┐             │
+│  │  GameLoop    │  │ InputManager │             │
+│  └──────────────┘  └──────────────┘             │
+│  ┌──────────────┐  ┌──────────────┐             │
+│  │    Mech      │  │   Effects    │             │
+│  └──────────────┘  └──────────────┘             │
+└───────────────────┬─────────────────────────────┘
+                    │
+┌───────────────────▼─────────────────────────────┐
+│              Canvas Render Layer                 │
+│  ┌──────────────┐  ┌──────────────┐             │
+│  │  MechSprite  │  │ BattleScene  │             │
+│  └──────────────┘  └──────────────┘             │
+└─────────────────────────────────────────────────┘
+```
+
+### 游戏主循环
+
+```
+requestAnimationFrame
+    │
+    ├── update(deltaTime)
+    │   ├── 场景动画更新
+    │   ├── 玩家1 输入 → 机甲状态更新
+    │   ├── 玩家2 输入 → 机甲状态更新
+    │   ├── 攻击碰撞检测
+    │   ├── 伤害计算与应用
+    │   ├── 特效更新
+    │   └── 胜负判定
+    │
+    └── render()
+        ├── 绘制场景（天空/星星/建筑/地面）
+        ├── 绘制玩家1 机甲
+        ├── 绘制玩家2 机甲
+        └── 绘制战斗特效
+```
+
+---
+
+## 项目结构
+
+```
+src/
+├── game/                        # 游戏核心逻辑（与 React 解耦）
+│   ├── types.ts                 # 类型定义、游戏常量、配置
+│   ├── GameEngine.ts            # 游戏引擎主类（主循环、更新、渲染）
+│   ├── InputManager.ts          # 键盘输入管理
+│   ├── entities/
+│   │   └── Mech.ts              # 机甲实体：创建/更新/攻击检测/伤害
+│   ├── sprites/
+│   │   └── mechSprites.ts       # 机甲像素精灵绘制函数
+│   └── scene/
+│       └── BattleScene.ts       # 战斗场景：背景/星空/城市/地面
+├── components/                  # React 组件
+│   ├── Game.tsx                 # 游戏主组件（容器 + 装饰边框）
+│   ├── GameCanvas.tsx           # Canvas 包装组件
+│   ├── GameHUD.tsx              # 顶部 HUD（血条/能量条）
+│   ├── StartScreen.tsx          # 开始界面
+│   └── GameOverScreen.tsx       # 结算界面
+├── store/
+│   └── gameStore.ts             # Zustand 全局状态（UI 层使用）
+├── App.tsx                      # 应用入口
+├── main.tsx                     # React 挂载
+└── index.css                    # 全局样式
+```
+
+---
+
+## 开发指南
+
+### 调整游戏参数
+
+所有游戏参数集中在 [src/game/types.ts](src/game/types.ts) 的 `MECH_CONFIG` 对象中：
+
+```typescript
+export const MECH_CONFIG = {
+  moveSpeed: 3.5,      // 移动速度
+  jumpForce: -11,      // 跳跃力
+  attackDamage: 15,    // 攻击伤害
+  attackRange: 65,     // 攻击范围
+  // ...
+};
+```
+
+### 添加新动作
+
+1. 在 `types.ts` 的 `MechAction` 类型中添加新状态
+2. 在 `entities/Mech.ts` 的 `updateMech` 中添加状态切换逻辑
+3. 在 `sprites/mechSprites.ts` 的 `buildMechPixels` 中添加对应像素帧
+4. 在 `frameDurations` / `frameCounts` 中配置动画参数
+
+### 添加新特效
+
+1. 在 `types.ts` 的 `Effect['type']` 中添加新类型
+2. 在 `entities/Mech.ts` 的 `createEffect` 处触发特效
+3. 在 `sprites/mechSprites.ts` 的 `drawEffect` 中添加绘制逻辑
+
+### 自定义像素精灵
+
+像素精灵使用 `rectPixels` 函数构建，每个像素为 2x2 缩放：
+
+```typescript
+// 绘制一个 4x4 的红色方块
+pixels.push(...rectPixels(x, y, 4, 4, '#ff0000'));
+```
+
+坐标系：以机甲左上角为原点，x 向右，y 向下，单位为像素格子（绘制时乘以 scale=2）。
+
+### 代码检查
+
+```bash
+npm run check     # TypeScript 类型检查
+npm run lint      # ESLint 代码检查
+```
+
+---
+
+## 常见问题
+
+### Q: 游戏卡顿 / 帧率低？
+
+A: 检查是否开启了浏览器的硬件加速。Canvas 像素游戏对 GPU 要求不高，通常能稳定 60 FPS。
+
+### Q: 按键不响应？
+
+A: 确保游戏窗口处于激活状态（点击一下游戏画面）。部分浏览器可能拦截功能键。
+
+### Q: 能支持手机触屏吗？
+
+A: 当前版本仅支持键盘操作，专为桌面端设计。触屏支持可作为后续扩展。
+
+### Q: 如何修改机甲颜色？
+
+A: 在 `src/game/types.ts` 的 `COLORS.player1` 和 `COLORS.player2` 中调整即可。
+
+### Q: 如何调整游戏难度？
+
+A: 修改 `MECH_CONFIG` 中的参数：
+- 降低 `attackDamage` → 减少伤害，战斗更持久
+- 提高 `moveSpeed` → 游戏节奏更快
+- 调整 `defendDamageReduction` → 改变防御收益
+
+---
+
+## License
+
+MIT
